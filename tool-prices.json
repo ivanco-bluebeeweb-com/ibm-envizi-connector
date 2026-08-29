@@ -1,0 +1,11 @@
+{
+  "connect_envizi": 0,
+  "list_connections": 0,
+  "disconnect_envizi": 0,
+  "list_emission_records": 8,
+  "get_emission_record": 8,
+  "list_datasets": 8,
+  "get_organization": 8,
+  "create_emission_record": 16,
+  "get_emissions_overview_report": 40
+}

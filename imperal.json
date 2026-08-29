@@ -1,0 +1,513 @@
+{
+  "manifest_schema_version": 3,
+  "sdk_version": "5.13.0",
+  "app_id": "ibm-envizi-connector",
+  "version": "0.1.0",
+  "name": "IBM Envizi",
+  "description": "Connect your own IBM Envizi (Environmental Intelligence Suite) tenant (bring your own Personal Access Token and Client ID from tenant administration) to read GHG emission records by scope and category, datasets, and tenant/organization info, plus submit new emission activity records (stationary combustion, transportation & distribution, freight), and a value-add emissions overview report.",
+  "icon": "icon.svg",
+  "actions_explicit": true,
+  "system": false,
+  "capabilities": [
+    "envizi:read",
+    "envizi:write"
+  ],
+  "tools": [
+    {
+      "name": "connect_envizi",
+      "description": "Connect your own IBM Envizi (Environmental Intelligence Suite) tenant by saving your Personal Access Token and Client ID (from tenant administration), after checking they actually work.",
+      "action_type": "write",
+      "chain_callable": true,
+      "effects": [
+        "create:connection"
+      ],
+      "id_projection": "",
+      "params_schema": {
+        "properties": {
+          "pat_token": {
+            "default": "",
+            "description": "Your IBM Envizi Personal Access Token (from tenant administration).",
+            "title": "Pat Token",
+            "type": "string"
+          },
+          "client_id": {
+            "default": "",
+            "description": "Your IBM Envizi Client ID (from tenant administration).",
+            "title": "Client Id",
+            "type": "string"
+          },
+          "org_id": {
+            "default": "",
+            "description": "Optional Organization ID, if your tenant requires one alongside the PAT.",
+            "title": "Org Id",
+            "type": "string"
+          },
+          "label": {
+            "default": "",
+            "description": "Optional friendly label for this connection, e.g. 'Acme Inc Envizi'.",
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "title": "ConnectEnviziParams",
+        "type": "object"
+      },
+      "return_schema": {
+        "properties": {
+          "id": {
+            "default": "",
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "default": "",
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "title": "ProviderConnection",
+        "type": "object"
+      },
+      "event": "ibm-envizi-connector.connect_envizi",
+      "background": false,
+      "long_running": false,
+      "scopes": [],
+      "owner_chat_tool": "tool_ibm-envizi-connector_chat"
+    },
+    {
+      "name": "list_connections",
+      "description": "List the connected IBM Envizi tenants.",
+      "action_type": "read",
+      "chain_callable": true,
+      "effects": [],
+      "id_projection": "",
+      "params_schema": {
+        "description": "Explicit empty params model -- V17 disallows untyped handlers.",
+        "properties": {},
+        "title": "NoParams",
+        "type": "object"
+      },
+      "return_schema": {
+        "$defs": {
+          "ProviderConnection": {
+            "properties": {
+              "id": {
+                "default": "",
+                "title": "Id",
+                "type": "string"
+              },
+              "label": {
+                "default": "",
+                "title": "Label",
+                "type": "string"
+              }
+            },
+            "title": "ProviderConnection",
+            "type": "object"
+          }
+        },
+        "properties": {
+          "connections": {
+            "items": {
+              "$ref": "#/$defs/ProviderConnection"
+            },
+            "title": "Connections",
+            "type": "array"
+          }
+        },
+        "title": "ProviderConnectionList",
+        "type": "object"
+      },
+      "event": "",
+      "background": false,
+      "long_running": false,
+      "scopes": [],
+      "owner_chat_tool": "tool_ibm-envizi-connector_chat"
+    },
+    {
+      "name": "disconnect_envizi",
+      "description": "Disconnect an IBM Envizi tenant: deletes the saved PAT/Client ID. Nothing in IBM Envizi itself is changed.",
+      "action_type": "write",
+      "chain_callable": true,
+      "effects": [
+        "delete:connection"
+      ],
+      "id_projection": "",
+      "params_schema": {
+        "properties": {
+          "connection_id": {
+            "description": "Which connection to disconnect (see list_connections).",
+            "title": "Connection Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "connection_id"
+        ],
+        "title": "DisconnectEnviziParams",
+        "type": "object"
+      },
+      "return_schema": {
+        "properties": {
+          "deleted": {
+            "default": false,
+            "title": "Deleted",
+            "type": "boolean"
+          },
+          "id": {
+            "default": "",
+            "title": "Id",
+            "type": "string"
+          }
+        },
+        "title": "DeleteResult",
+        "type": "object"
+      },
+      "event": "ibm-envizi-connector.disconnect_envizi",
+      "background": false,
+      "long_running": false,
+      "scopes": [],
+      "owner_chat_tool": "tool_ibm-envizi-connector_chat"
+    },
+    {
+      "name": "list_emission_records",
+      "description": "List GHG emission records on the connected IBM Envizi tenant, optionally filtered by scope and/or category.",
+      "action_type": "read",
+      "chain_callable": true,
+      "effects": [],
+      "id_projection": "",
+      "params_schema": {
+        "properties": {
+          "connection_id": {
+            "default": "",
+            "description": "Which connected IBM Envizi tenant to use (see list_connections). Omit if only one is connected.",
+            "title": "Connection Id",
+            "type": "string"
+          },
+          "scope": {
+            "default": "",
+            "description": "Optional GHG Protocol scope filter: 'scope1', 'scope2', or 'scope3'.",
+            "title": "Scope",
+            "type": "string"
+          },
+          "category": {
+            "default": "",
+            "description": "Optional category filter, e.g. 'stationary_combustion', 'transportation_distribution', 'freight'.",
+            "title": "Category",
+            "type": "string"
+          },
+          "limit": {
+            "default": 50,
+            "description": "Maximum records to return.",
+            "maximum": 200,
+            "minimum": 1,
+            "title": "Limit",
+            "type": "integer"
+          }
+        },
+        "title": "ListEmissionRecordsParams",
+        "type": "object"
+      },
+      "return_schema": {
+        "properties": {
+          "count": {
+            "default": 0,
+            "title": "Count",
+            "type": "integer"
+          },
+          "records": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Records",
+            "type": "array"
+          }
+        },
+        "title": "EmissionRecordList",
+        "type": "object"
+      },
+      "event": "",
+      "background": false,
+      "long_running": false,
+      "scopes": [],
+      "owner_chat_tool": "tool_ibm-envizi-connector_chat"
+    },
+    {
+      "name": "get_emission_record",
+      "description": "Read one GHG emission record in full by its IBM Envizi record id.",
+      "action_type": "read",
+      "chain_callable": true,
+      "effects": [],
+      "id_projection": "",
+      "params_schema": {
+        "properties": {
+          "connection_id": {
+            "default": "",
+            "description": "Which connected IBM Envizi tenant to use (see list_connections). Omit if only one is connected.",
+            "title": "Connection Id",
+            "type": "string"
+          },
+          "record_id": {
+            "description": "The IBM Envizi emission record id.",
+            "title": "Record Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "record_id"
+        ],
+        "title": "GetEmissionRecordParams",
+        "type": "object"
+      },
+      "return_schema": {
+        "properties": {
+          "record": {
+            "additionalProperties": true,
+            "title": "Record",
+            "type": "object"
+          }
+        },
+        "title": "EmissionRecordDetail",
+        "type": "object"
+      },
+      "event": "",
+      "background": false,
+      "long_running": false,
+      "scopes": [],
+      "owner_chat_tool": "tool_ibm-envizi-connector_chat"
+    },
+    {
+      "name": "list_datasets",
+      "description": "List datasets (activity data collections) configured on the connected IBM Envizi tenant.",
+      "action_type": "read",
+      "chain_callable": true,
+      "effects": [],
+      "id_projection": "",
+      "params_schema": {
+        "properties": {
+          "connection_id": {
+            "default": "",
+            "description": "Which connected IBM Envizi tenant to use (see list_connections). Omit if only one is connected.",
+            "title": "Connection Id",
+            "type": "string"
+          },
+          "limit": {
+            "default": 50,
+            "description": "Maximum datasets to return.",
+            "maximum": 200,
+            "minimum": 1,
+            "title": "Limit",
+            "type": "integer"
+          }
+        },
+        "title": "ListDatasetsParams",
+        "type": "object"
+      },
+      "return_schema": {
+        "properties": {
+          "count": {
+            "default": 0,
+            "title": "Count",
+            "type": "integer"
+          },
+          "datasets": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Datasets",
+            "type": "array"
+          }
+        },
+        "title": "DatasetList",
+        "type": "object"
+      },
+      "event": "",
+      "background": false,
+      "long_running": false,
+      "scopes": [],
+      "owner_chat_tool": "tool_ibm-envizi-connector_chat"
+    },
+    {
+      "name": "get_organization",
+      "description": "Read the connected IBM Envizi tenant's own organization profile.",
+      "action_type": "read",
+      "chain_callable": true,
+      "effects": [],
+      "id_projection": "",
+      "params_schema": {
+        "properties": {
+          "connection_id": {
+            "default": "",
+            "description": "Which connected IBM Envizi tenant to use (see list_connections). Omit if only one is connected.",
+            "title": "Connection Id",
+            "type": "string"
+          }
+        },
+        "title": "GetOrganizationParams",
+        "type": "object"
+      },
+      "return_schema": {
+        "properties": {
+          "organization": {
+            "additionalProperties": true,
+            "title": "Organization",
+            "type": "object"
+          }
+        },
+        "title": "OrganizationDetail",
+        "type": "object"
+      },
+      "event": "",
+      "background": false,
+      "long_running": false,
+      "scopes": [],
+      "owner_chat_tool": "tool_ibm-envizi-connector_chat"
+    },
+    {
+      "name": "create_emission_record",
+      "description": "Submit a new GHG emission activity record (e.g. stationary combustion, transportation & distribution, freight) to IBM Envizi -- Envizi's core way to ingest new emissions activity data for calculation.",
+      "action_type": "write",
+      "chain_callable": true,
+      "effects": [
+        "create:resource"
+      ],
+      "id_projection": "",
+      "params_schema": {
+        "properties": {
+          "connection_id": {
+            "default": "",
+            "description": "Which connected IBM Envizi tenant to use (see list_connections). Omit if only one is connected.",
+            "title": "Connection Id",
+            "type": "string"
+          },
+          "category": {
+            "description": "Emission category, e.g. 'stationary_combustion', 'transportation_distribution', 'freight'.",
+            "title": "Category",
+            "type": "string"
+          },
+          "fields_json": {
+            "description": "JSON object of Envizi emission activity fields for this category (e.g. fuel type, quantity, unit, date).",
+            "title": "Fields Json",
+            "type": "string"
+          }
+        },
+        "required": [
+          "category",
+          "fields_json"
+        ],
+        "title": "CreateEmissionRecordParams",
+        "type": "object"
+      },
+      "return_schema": {
+        "properties": {
+          "id": {
+            "default": "",
+            "title": "Id",
+            "type": "string"
+          },
+          "status": {
+            "default": "",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "title": "WriteResult",
+        "type": "object"
+      },
+      "event": "ibm-envizi-connector.create_emission_record",
+      "background": false,
+      "long_running": false,
+      "scopes": [],
+      "owner_chat_tool": "tool_ibm-envizi-connector_chat"
+    },
+    {
+      "name": "get_emissions_overview_report",
+      "description": "Value-add report: one-glance emissions overview across the connected IBM Envizi tenant's GHG emission records -- total tCO2e and a breakdown by category, optionally filtered by scope.",
+      "action_type": "read",
+      "chain_callable": true,
+      "effects": [],
+      "id_projection": "",
+      "params_schema": {
+        "properties": {
+          "connection_id": {
+            "default": "",
+            "description": "Which connected IBM Envizi tenant to use (see list_connections). Omit if only one is connected.",
+            "title": "Connection Id",
+            "type": "string"
+          },
+          "scope": {
+            "default": "",
+            "description": "Optional GHG Protocol scope filter: 'scope1', 'scope2', or 'scope3'.",
+            "title": "Scope",
+            "type": "string"
+          }
+        },
+        "title": "GetEmissionsOverviewParams",
+        "type": "object"
+      },
+      "return_schema": {
+        "properties": {
+          "record_count": {
+            "default": 0,
+            "title": "Record Count",
+            "type": "integer"
+          },
+          "total_tco2e": {
+            "default": 0.0,
+            "title": "Total Tco2E",
+            "type": "number"
+          },
+          "by_category": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "title": "By Category",
+            "type": "object"
+          }
+        },
+        "title": "EmissionsOverviewReport",
+        "type": "object"
+      },
+      "event": "",
+      "background": false,
+      "long_running": false,
+      "scopes": [],
+      "owner_chat_tool": "tool_ibm-envizi-connector_chat"
+    }
+  ],
+  "signals": [],
+  "schedules": [],
+  "required_scopes": [],
+  "icon_size_bytes": 677,
+  "panels": [
+    {
+      "panel_id": "envizi_connect",
+      "slot": "left",
+      "title": "IBM Envizi",
+      "tree": {},
+      "icon": "",
+      "refresh": "manual",
+      "center_overlay": false
+    },
+    {
+      "panel_id": "envizi_connect_help",
+      "slot": "overlay",
+      "title": "How do I set this up?",
+      "tree": {},
+      "icon": "",
+      "refresh": "manual",
+      "center_overlay": false
+    },
+    {
+      "panel_id": "envizi_settings",
+      "slot": "center",
+      "title": "",
+      "tree": {},
+      "icon": "",
+      "refresh": "manual",
+      "center_overlay": false
+    }
+  ]
+}

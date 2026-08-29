@@ -36,3 +36,17 @@ ext = Extension(
 )
 
 chat = ChatExtension(ext)
+
+
+@ext.health_check
+async def health_check(ctx) -> dict:
+    """Report whether an IBM Envizi PAT/Client-ID connection is configured."""
+    raw = await ctx.secrets.get("envizi_connections")
+    return {
+        "healthy": bool(raw),
+        "detail": (
+            "IBM Envizi connection configured."
+            if raw
+            else "Not connected yet — run connect_envizi."
+        ),
+    }

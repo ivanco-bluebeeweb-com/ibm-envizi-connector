@@ -41,8 +41,8 @@ async def get_emissions_overview_report(ctx, params: GetEmissionsOverviewParams)
         total += tco2e
         category = r.get("category") or "Unspecified"
         by_category[category] = by_category.get(category, 0.0) + tco2e
-    return ActionResult.ok(EmissionsOverviewReport(
+    return ActionResult.success(EmissionsOverviewReport(
         record_count=len(rows),
         total_tco2e=round(total, 3),
         by_category={k: round(v, 3) for k, v in by_category.items()},
-    ))
+    ), summary="Emissions overview report retrieved.")

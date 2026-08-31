@@ -40,7 +40,7 @@ async def list_emission_records(ctx, params: ListEmissionRecordsParams) -> Actio
     data = await ev.request(ctx, conn, "GET", "/v1/emissions/records", params=query, action="list emission records")
     rows = data.get("records", data) if isinstance(data, dict) else data
     rows = rows if isinstance(rows, list) else []
-    return ActionResult.ok(EmissionRecordList(count=len(rows), records=rows))
+    return ActionResult.success(EmissionRecordList(count=len(rows), records=rows), summary="Emission records listed.")
 
 
 @chat.function(
@@ -54,7 +54,7 @@ async def get_emission_record(ctx, params: GetEmissionRecordParams) -> ActionRes
     if not conn:
         return err
     data = await ev.request(ctx, conn, "GET", f"/v1/emissions/records/{params.record_id}", action="get emission record")
-    return ActionResult.ok(EmissionRecordDetail(record=data if isinstance(data, dict) else {}))
+    return ActionResult.success(EmissionRecordDetail(record=data if isinstance(data, dict) else {}), summary="Emission record retrieved.")
 
 
 @chat.function(
@@ -70,7 +70,7 @@ async def list_datasets(ctx, params: ListDatasetsParams) -> ActionResult:
     data = await ev.request(ctx, conn, "GET", "/v1/datasets", params={"limit": params.limit}, action="list datasets")
     rows = data.get("datasets", data) if isinstance(data, dict) else data
     rows = rows if isinstance(rows, list) else []
-    return ActionResult.ok(DatasetList(count=len(rows), datasets=rows))
+    return ActionResult.success(DatasetList(count=len(rows), datasets=rows), summary="Datasets listed.")
 
 
 @chat.function(
@@ -84,7 +84,7 @@ async def get_organization(ctx, params: GetOrganizationParams) -> ActionResult:
     if not conn:
         return err
     data = await ev.request(ctx, conn, "GET", "/v1/organization", action="get organization")
-    return ActionResult.ok(OrganizationDetail(organization=data if isinstance(data, dict) else {}))
+    return ActionResult.success(OrganizationDetail(organization=data if isinstance(data, dict) else {}), summary="Organization retrieved.")
 
 
 @chat.function(
@@ -106,4 +106,4 @@ async def create_emission_record(ctx, params: CreateEmissionRecordParams) -> Act
     body = {"category": params.category, **fields}
     data = await ev.request(ctx, conn, "POST", "/v1/emissions/records", json_body=body, action="create emission record")
     rid = data.get("id", "") if isinstance(data, dict) else ""
-    return ActionResult.ok(WriteResult(id=rid, status="created"))
+    return ActionResult.success(WriteResult(id=rid, status="created"), summary="Emission record created.")

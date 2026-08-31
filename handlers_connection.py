@@ -98,7 +98,7 @@ async def connect_envizi(ctx, params: ConnectEnviziParams) -> ActionResult:
         "jwt_expires_at": check.get("jwt_expires_at", 0),
     })
     await _save_connections(ctx, connections)
-    return ActionResult.ok(ProviderConnection(id=conn_id, label=params.label or "IBM Envizi connection"))
+    return ActionResult.success(ProviderConnection(id=conn_id, label=params.label or "IBM Envizi connection"), summary="Envizi connected.")
 
 
 @chat.function(
@@ -110,7 +110,7 @@ async def list_connections(ctx, params: NoParams) -> ActionResult:
     """List saved IBM Envizi connections."""
     connections = await _load_connections(ctx)
     rows = [ProviderConnection(id=c.get("id", ""), label=c.get("label") or "IBM Envizi connection") for c in connections]
-    return ActionResult.ok(ProviderConnectionList(connections=rows))
+    return ActionResult.success(ProviderConnectionList(connections=rows), summary="Connections listed.")
 
 
 @chat.function(
@@ -126,4 +126,4 @@ async def disconnect_envizi(ctx, params: DisconnectEnviziParams) -> ActionResult
     if len(remaining) == len(connections):
         return ActionResult.error("That connection id was not found.", code="ENVIZI_NOT_FOUND")
     await _save_connections(ctx, remaining)
-    return ActionResult.ok(DeleteResult(deleted=True, id=params.connection_id))
+    return ActionResult.success(DeleteResult(deleted=True, id=params.connection_id), summary="Envizi disconnected.")

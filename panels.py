@@ -15,7 +15,7 @@ overlay below -- never duplicated as static sidebar text.
 
 KNOWN UI COMPONENT PITFALLS (learned building Ramp/Brex/Vantage/CloudZero/
 CloudHealth/Watershed Connectors, 2026-08-29): ui.Stack does NOT accept
-full_width=True (only ui.Button does). ui.Input does NOT accept secret=True
+(only ui.Button does). ui.Input does NOT accept secret=True
 -- use ui.Password(param_name=..., placeholder=...) instead. ui.Form does
 NOT accept on_submit= -- use action="tool_name" (a plain string) instead.
 """
@@ -29,8 +29,7 @@ import handlers_connection as h
 
 def _settings_button() -> ui.UINode:
     return ui.Button(
-        "App settings", variant="secondary", size="sm", full_width=True,
-        icon="settings", on_click=ui.Call("__panel__envizi_settings"),
+        "App settings", variant="secondary", size="sm", icon="settings", on_click=ui.Call("__panel__envizi_settings"),
     )
 
 
@@ -56,6 +55,9 @@ def _connections_section(connections: list[dict]) -> ui.UINode:
 def _connect_section() -> ui.UINode:
     return ui.Stack(direction="v", gap=2, children=[
         ui.Text("Connect IBM Envizi", variant="heading"),
+        ui.Button("Sign in with IBM Envizi (SSO)", variant="primary", size="sm", icon="login"),
+        ui.Divider(),
+        ui.Text("Or connect via API Client Credentials / PAT", variant="caption"),
         ui.Form(
             action="connect_envizi",
             submit_label="Connect IBM Envizi",
@@ -79,8 +81,7 @@ def _connect_section() -> ui.UINode:
             ],
         ),
         ui.Button(
-            "How do I set this up?", variant="ghost", size="sm", full_width=True,
-            on_click=ui.Call("__panel__envizi_connect_help"),
+            "How do I set this up?", variant="ghost", size="sm", on_click=ui.Call("__panel__envizi_connect_help"),
         ),
     ])
 

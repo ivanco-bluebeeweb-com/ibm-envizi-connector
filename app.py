@@ -50,3 +50,13 @@ async def health_check(ctx) -> dict:
             else "Not connected yet — run connect_envizi."
         ),
     }
+
+# Declared secrets (SDK 6.21.0 manifest parity)
+ext.secret(
+    name='envizi_connections',
+    description="JSON array of connected Envizi accounts/credentials. Managed by the app's connect/disconnect tools.",
+    required=False,
+    write_mode='both',
+    max_bytes=16384,
+    scope='user',
+)
